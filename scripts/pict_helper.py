@@ -13,7 +13,7 @@ models and test cases:
   validate  Sanity-check a model file (undefined parameter references, etc.).
 
 Requirements:
-    Python 3.7+
+    Python 3.11+
     Optional: `pip install pypict` to run PICT in-process, or install the
     `pict` command-line tool separately.
 
@@ -45,6 +45,7 @@ class PictHelperError(Exception):
 
 
 # ── config → model text ──────────────────────────────────────────────────────
+
 
 def _format_value(value: Any) -> str:
     """Format a single parameter value, supporting optional weights.
@@ -95,13 +96,18 @@ def generate_model(config: Dict[str, Any]) -> str:
             f"config must be a JSON object, got {type(config).__name__}"
         )
     parameters = config.get("parameters", {})
-    if not parameters:
+    if not isinstance(parameters, dict) or not parameters:
         raise PictHelperError("config must define a non-empty 'parameters' object")
 
     constraints = config.get("constraints", [])
     submodels = config.get("submodels", [])
+    if not isinstance(constraints, list):
+        raise PictHelperError("config 'constraints' must be a list")
+    if not isinstance(submodels, list):
+        raise PictHelperError("config 'submodels' must be a list")
 
     lines: List[str] = ["# Generated PICT Model", ""]
+    parameter_names = {str(name).casefold() for name in parameters}
 
     lines.append("# Parameters")
     for name, values in parameters.items():
@@ -122,9 +128,11 @@ def generate_model(config: Dict[str, Any]) -> str:
                     f"each submodel must be an object with a 'parameters' list, got {sm!r}"
                 )
             params = sm["parameters"]
-            if not isinstance(params, list) or not all(
-                isinstance(p, str) for p in params
-            ) or not params:
+            if (
+                not isinstance(params, list)
+                or not all(isinstance(p, str) for p in params)
+                or not params
+            ):
                 raise PictHelperError(
                     f"submodel 'parameters' must be a non-empty list of strings, got {params!r}"
                 )
@@ -134,7 +142,22 @@ def generate_model(config: Dict[str, Any]) -> str:
                     raise PictHelperError(
                         f"submodel order must be a positive integer, got {order!r}"
                     )
+                if order > len(params):
+                    raise PictHelperError(
+                        f"submodel order {order} exceeds its {len(params)} parameters"
+                    )
+            unknown_params = [
+                param for param in params if param.casefold() not in parameter_names
+            ]
+            if unknown_params:
+                raise PictHelperError(
+                    "submodel references unknown parameters: "
+                    + ", ".join(unknown_params)
+                )
+            if order is not None:
                 lines.append("{" + ", ".join(params) + f"}} @ {order}")
+            elif len(params) == 1:
+                lines.append("{" + ", ".join(params) + "} @ 1")
             else:
                 lines.append("{" + ", ".join(params) + "}")
 
@@ -158,15 +181,27 @@ def generate_model(config: Dict[str, Any]) -> str:
 
 # ── TSV helpers ──────────────────────────────────────────────────────────────
 
+
 def _read_tsv(path: str) -> Tuple[List[str], List[List[str]]]:
     """Read a PICT output (TSV) file into (header, rows)."""
-    with open(path, "r", encoding="utf-8") as f:
-        lines = f.readlines()
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            lines = f.readlines()
+    except OSError as e:
+        raise PictHelperError(f"Could not read {path}: {e}")
 
     data = [line.rstrip("\n").split("\t") for line in lines if line.strip()]
     if not data:
         return [], []
-    return data[0], data[1:]
+    header = data[0]
+    rows: List[List[str]] = []
+    for row_number, row in enumerate(data[1:], 2):
+        if len(row) > len(header):
+            raise PictHelperError(
+                f"TSV row {row_number} has {len(row)} fields; expected {len(header)}"
+            )
+        rows.append(row + [""] * (len(header) - len(row)))
+    return header, rows
 
 
 def format_output(output_file: str) -> str:
@@ -202,12 +237,18 @@ def parse_output(output_file: str) -> List[Dict[str, str]]:
 
 # ── running PICT ─────────────────────────────────────────────────────────────
 
-def run_pict(model_text: str, order: int = DEFAULT_ORDER) -> Tuple[List[str], List[List[str]]]:
+
+def run_pict(
+    model_text: str, order: int = DEFAULT_ORDER
+) -> Tuple[List[str], List[List[str]]]:
     """Execute PICT and return (header, rows).
 
     Tries, in order: the ``pypict`` Python package, then the ``pict`` command-
     line tool. Raises :class:`PictHelperError` if neither is available.
     """
+    if not isinstance(order, int) or isinstance(order, bool) or order < 1:
+        raise PictHelperError(f"order must be a positive integer, got {order!r}")
+
     try:
         import pypict.cmd  # type: ignore
     except ImportError:
@@ -260,6 +301,7 @@ def render_tsv(header: Sequence[str], rows: Sequence[Sequence[str]]) -> str:
 
 # ── model validation ─────────────────────────────────────────────────────────
 
+
 def _extract_parameter_names(model_text: str) -> List[str]:
     """Heuristically extract parameter names from a model.
 
@@ -272,9 +314,11 @@ def _extract_parameter_names(model_text: str) -> List[str]:
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
-        if line.startswith("{") or line.startswith("IF ") or line.startswith("if "):
-            continue
-        if "[" in line:
+        if (
+            line.startswith("{")
+            or line.startswith("[")
+            or line.casefold().startswith("if ")
+        ):
             continue
         if ":" not in line:
             continue
@@ -300,7 +344,13 @@ def validate_model(model_text: str) -> List[str]:
     # PICT matches parameter names case-insensitively by default (unless /c is
     # used), so compare lowercased while preserving original names for display.
     params_lower = {p.lower() for p in params}
-    referenced = set(re.findall(r"\[([^\]]+)\]", model_text))
+    constraint_text = "\n".join(
+        line
+        for raw in model_text.splitlines()
+        if (line := raw.split("#", 1)[0].strip())
+        and (line.casefold().startswith("if ") or line.startswith("["))
+    )
+    referenced = set(re.findall(r"\[([^\]]+)\]", constraint_text))
     for ref in sorted(referenced):
         if ref.lower() not in params_lower:
             problems.append(
@@ -312,22 +362,23 @@ def validate_model(model_text: str) -> List[str]:
 
 # ── CLI ──────────────────────────────────────────────────────────────────────
 
+
 def _load_config(config_file: str) -> Dict[str, Any]:
     try:
         with open(config_file, "r", encoding="utf-8") as f:
             return json.load(f)
-    except FileNotFoundError:
-        raise PictHelperError(f"Config file not found: {config_file}")
     except json.JSONDecodeError as e:
         raise PictHelperError(f"Invalid JSON in {config_file}: {e}")
+    except OSError as e:
+        raise PictHelperError(f"Could not read config {config_file}: {e}")
 
 
 def _read_text(path: str) -> str:
     try:
         with open(path, "r", encoding="utf-8") as f:
             return f.read()
-    except FileNotFoundError:
-        raise PictHelperError(f"File not found: {path}")
+    except OSError as e:
+        raise PictHelperError(f"Could not read {path}: {e}")
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -340,7 +391,9 @@ def _build_parser() -> argparse.ArgumentParser:
     p_gen = sub.add_parser("generate", help="Generate a PICT model from a JSON config.")
     p_gen.add_argument("config_file", help="Path to JSON config file")
 
-    p_fmt = sub.add_parser("format", help="Format PICT output (TSV) as a Markdown table.")
+    p_fmt = sub.add_parser(
+        "format", help="Format PICT output (TSV) as a Markdown table."
+    )
     p_fmt.add_argument("output_file", help="Path to PICT output file")
 
     p_parse = sub.add_parser("parse", help="Parse PICT output (TSV) into JSON.")
@@ -349,7 +402,11 @@ def _build_parser() -> argparse.ArgumentParser:
     p_run = sub.add_parser("run", help="Run PICT to generate test cases.")
     p_run.add_argument("model_file", help="Path to PICT model file")
     p_run.add_argument(
-        "-o", "--order", type=int, default=DEFAULT_ORDER, help="combination order (default: 2)"
+        "-o",
+        "--order",
+        type=int,
+        default=DEFAULT_ORDER,
+        help="combination order (default: 2)",
     )
     p_run.add_argument(
         "--format",
@@ -378,9 +435,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.command == "run":
             header, rows = run_pict(_read_text(args.model_file), order=args.order)
             if args.format == "json":
-                cases = [
-                    dict(zip(header, row)) for row in rows
-                ] if header else []
+                cases = [dict(zip(header, row)) for row in rows] if header else []
                 print(json.dumps(cases, indent=2))
             elif args.format == "markdown":
                 lines = ["| " + " | ".join(header) + " |"] if header else []

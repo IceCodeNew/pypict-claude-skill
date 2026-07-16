@@ -304,7 +304,7 @@ constraints = [
 ### Script Errors
 
 - Ensure pypict is installed: `pip install pypict` (or install the `pict` CLI from https://github.com/microsoft/pict)
-- Check Python version (3.7+)
+- Check Python version (3.11+)
 - Verify model syntax is valid
 - Use `python scripts/pict_helper.py validate model.txt` to catch common model mistakes
 

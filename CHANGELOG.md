@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Reworked `pict_helper.py` with an `argparse` CLI, specific error handling, and a normalized internal representation.
+- Raised the helper script's minimum supported Python version to 3.11.
 - `scripts/README.md` now documents the `run` and `validate` commands and the extended JSON config format.
 - `README.md` documentation links no longer marked "(to be created)".
 - `STRUCTURE.md` updated to reflect completed reference/script status, accurate file tree, and statistics.

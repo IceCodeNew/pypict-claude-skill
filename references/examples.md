@@ -78,8 +78,8 @@ Prefix an out-of-range value with `~` so PICT guarantees at most one invalid val
 Email: Valid, ~Invalid, ~Empty, ~TooLong
 Password: Strong, Weak, ~Empty, ~SQLInjection
 
-# Error / fault conditions
-NetworkStatus: Connected, Slow, ~Disconnected, ~Timeout
+# Modeled network states (valid values, even when they exercise error handling)
+NetworkStatus: Connected, Slow, Disconnected, Timeout
 ```
 
 ---
@@ -94,12 +94,12 @@ NetworkStatus: Connected, Slow, ~Disconnected, ~Timeout
 Dividend: -1000, -10, 0, 10, 1000
 Divisor: ~0, -5, 1, 5, 100
 
-IF [Divisor] = "0" THEN [Dividend] = "10";
+IF [Divisor] = 0 THEN [Dividend] = 10;
 ```
 
 | Dividend | Divisor | Expected Output |
 | --- | --- | --- |
-| 10 | 0 | Error: division by zero |
+| 10 | ~0 | Error: division by zero |
 | -10 | 1 | -10.0 |
 | 0 | -5 | 0.0 |
 | 1000 | 5 | 200.0 |
@@ -228,10 +228,6 @@ Orientation: Portrait, Landscape
 Network: WiFi, Cellular, Offline
 Permissions: Granted, Denied
 
-# OS must match device family implicitly via app build; keep within mobile set
-IF [OSVersion] IN {"iOS16", "iOS17"} THEN [Permissions] IN {"Granted", "Denied"};
-# Offline means no network-dependent permission prompts are exercised
-IF [Network] = "Offline" THEN [Permissions] <> "Granted";
 # Tablets rarely used in portrait in this scenario
 IF [Device] = "Tablet" THEN [Orientation] = "Landscape";
 ```

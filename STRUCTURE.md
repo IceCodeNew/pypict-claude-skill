@@ -4,6 +4,10 @@ Complete file structure of the pypict-claude-skill repository.
 
 ```
 pypict-claude-skill/
+├── .claude-plugin/                    # Claude plugin metadata
+│   ├── marketplace.json              # Marketplace entry
+│   └── plugin.json                   # Plugin manifest
+│
 ├── .github/                          # GitHub configuration
 │   ├── ISSUE_TEMPLATE/               # Issue templates
 │   │   ├── bug_report.md             # Bug report template
@@ -24,9 +28,16 @@ pypict-claude-skill/
 │   ├── pict_syntax.md                # PICT syntax reference and grammar
 │   └── examples.md                   # PICT examples by domain
 │
+├── releases/                         # Published release artifacts
+│   ├── README.md                     # Release packaging notes
+│   └── pict-test-designer-minimal.zip  # Minimal packaged skill
+│
 ├── scripts/                          # Helper scripts
 │   ├── README.md                     # Scripts documentation
 │   └── pict_helper.py                # Python utilities for PICT
+│
+├── tests/                            # Helper-script regression tests
+│   └── test_pict_helper.py           # CLI, generation, parsing, and validation coverage
 │
 ├── .gitignore                        # Git ignore rules
 ├── CHANGELOG.md                      # Version history
@@ -35,6 +46,7 @@ pypict-claude-skill/
 ├── PUBLISHING.md                     # Guide to publish on GitHub
 ├── QUICKSTART.md                     # Quick start guide
 ├── README.md                         # Main documentation
+├── STRUCTURE.md                      # Repository inventory
 └── SKILL.md                          # Skill definition for Claude
 
 ```
@@ -71,6 +83,8 @@ pypict-claude-skill/
 | **README.md** | Overview of available examples | ✅ Complete |
 | **atm-specification.md** | Complete ATM system specification (11 sections) | ✅ Complete |
 | **atm-test-plan.md** | Full test plan with PICT model and 31 test cases | ✅ Complete |
+| **gearbox-specification.md** | Complete gearbox control system specification | ✅ Complete |
+| **gearbox-test-plan.md** | Full gearbox test plan with 40 test cases | ✅ Complete |
 
 ### references/ Directory
 
@@ -128,11 +142,11 @@ pypict-claude-skill/
 
 ## File Statistics
 
-- **Total Files:** 20
-- **Markdown Documentation:** 16 files
-- **Python Scripts:** 1 file
-- **Configuration Files:** 3 files
-- **Complete Files:** 20 (100%)
+- **Total Files:** 28
+- **Markdown Documentation:** 19 files
+- **Python Files:** 2 files
+- **Configuration Files:** 5 files
+- **Complete Files:** 28 (100%)
 - **Placeholder Files:** 0
 - **Basic Implementation:** 0
 

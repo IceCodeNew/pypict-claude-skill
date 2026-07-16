@@ -6,7 +6,7 @@ This directory contains helper scripts for working with PICT models and test cas
 
 ### pict_helper.py
 
-A Python utility (3.7+) for:
+A Python utility (3.11+) for:
 - **generate** — build a PICT model from JSON configuration (supports weights, negatives, parameter reuse, and sub-models)
 - **format** — render PICT output (TSV) as a Markdown table
 - **parse** — parse PICT output (TSV) into JSON
@@ -19,7 +19,7 @@ pip install pypict
 ```
 
 > **Platform note:** `pypict` publishes prebuilt wheels only for Linux x86_64
-> (Python 3.7–3.10). On macOS, Windows, or other Python versions it must be
+> (Python 3.7–3.10). With the required Python 3.11+, or on macOS and Windows, it must be
 > built from source against the PICT shared library. If a source build is
 > inconvenient, install the standalone `pict` CLI instead (see below).
 
@@ -100,7 +100,7 @@ See [CONTRIBUTING.md](../CONTRIBUTING.md) for guidelines.
 ## Dependencies
 
 Current scripts use:
-- Python 3.7+
+- Python 3.11+
 - pypict (optional, for `run` to execute PICT in-process)
 - `pict` CLI (optional fallback for `run`)
 
