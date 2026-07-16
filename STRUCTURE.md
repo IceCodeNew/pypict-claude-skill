@@ -4,6 +4,10 @@ Complete file structure of the pypict-claude-skill repository.
 
 ```
 pypict-claude-skill/
+├── .claude-plugin/                    # Claude plugin metadata
+│   ├── marketplace.json              # Marketplace entry
+│   └── plugin.json                   # Plugin manifest
+│
 ├── .github/                          # GitHub configuration
 │   ├── ISSUE_TEMPLATE/               # Issue templates
 │   │   ├── bug_report.md             # Bug report template
@@ -16,15 +20,24 @@ pypict-claude-skill/
 ├── examples/                         # Real-world examples
 │   ├── README.md                     # Examples overview
 │   ├── atm-specification.md          # ATM system specification
-│   └── atm-test-plan.md              # Complete ATM test plan (31 test cases)
+│   ├── atm-test-plan.md              # Complete ATM test plan (31 test cases)
+│   ├── gearbox-specification.md      # Gearbox control system specification
+│   └── gearbox-test-plan.md          # Gearbox test plan (40 test cases)
 │
 ├── references/                       # Reference documentation
-│   ├── pict_syntax.md                # PICT syntax reference (placeholder)
-│   └── examples.md                   # PICT examples reference (placeholder)
+│   ├── pict_syntax.md                # PICT syntax reference and grammar
+│   └── examples.md                   # PICT examples by domain
+│
+├── releases/                         # Published release artifacts
+│   ├── README.md                     # Release packaging notes
+│   └── pict-test-designer-minimal.zip  # Minimal packaged skill
 │
 ├── scripts/                          # Helper scripts
 │   ├── README.md                     # Scripts documentation
 │   └── pict_helper.py                # Python utilities for PICT
+│
+├── tests/                            # Helper-script regression tests
+│   └── test_pict_helper.py           # CLI, generation, parsing, and validation coverage
 │
 ├── .gitignore                        # Git ignore rules
 ├── CHANGELOG.md                      # Version history
@@ -33,6 +46,7 @@ pypict-claude-skill/
 ├── PUBLISHING.md                     # Guide to publish on GitHub
 ├── QUICKSTART.md                     # Quick start guide
 ├── README.md                         # Main documentation
+├── STRUCTURE.md                      # Repository inventory
 └── SKILL.md                          # Skill definition for Claude
 
 ```
@@ -69,20 +83,22 @@ pypict-claude-skill/
 | **README.md** | Overview of available examples | ✅ Complete |
 | **atm-specification.md** | Complete ATM system specification (11 sections) | ✅ Complete |
 | **atm-test-plan.md** | Full test plan with PICT model and 31 test cases | ✅ Complete |
+| **gearbox-specification.md** | Complete gearbox control system specification | ✅ Complete |
+| **gearbox-test-plan.md** | Full gearbox test plan with 40 test cases | ✅ Complete |
 
 ### references/ Directory
 
 | File | Purpose | Status |
 |------|---------|--------|
-| **pict_syntax.md** | PICT syntax reference and grammar | 🚧 Placeholder |
-| **examples.md** | Collection of PICT examples by domain | 🚧 Placeholder |
+| **pict_syntax.md** | PICT syntax reference and grammar | ✅ Complete |
+| **examples.md** | Collection of PICT examples by domain | ✅ Complete |
 
 ### scripts/ Directory
 
 | File | Purpose | Status |
 |------|---------|--------|
 | **README.md** | Scripts documentation | ✅ Complete |
-| **pict_helper.py** | Python utilities for PICT (generate, format, parse) | 🚧 Basic implementation |
+| **pict_helper.py** | Python utilities for PICT (generate, format, parse, run, validate) | ✅ Complete |
 
 ## Key Features by File
 
@@ -126,13 +142,13 @@ pypict-claude-skill/
 
 ## File Statistics
 
-- **Total Files:** 18
-- **Markdown Documentation:** 14 files
-- **Python Scripts:** 1 file
-- **Configuration Files:** 3 files
-- **Complete Files:** 15 (83%)
-- **Placeholder Files:** 2 (11%)
-- **Basic Implementation:** 1 (6%)
+- **Total Files:** 28
+- **Markdown Documentation:** 19 files
+- **Python Files:** 2 files
+- **Configuration Files:** 5 files
+- **Complete Files:** 28 (100%)
+- **Placeholder Files:** 0
+- **Basic Implementation:** 0
 
 ## Documentation Coverage
 
@@ -140,23 +156,23 @@ pypict-claude-skill/
 |----------|----------|
 | Installation | ✅ Complete |
 | Quick Start | ✅ Complete |
-| Examples | ✅ 1 complete (ATM), more planned |
-| API/Reference | 🚧 Placeholders (to be completed) |
+| Examples | ✅ Complete (ATM, gearbox, plus cross-domain reference) |
+| API/Reference | ✅ Complete (PICT syntax + examples) |
 | Contributing | ✅ Complete |
 | Publishing | ✅ Complete |
 
 ## Next Steps for Repository
 
 ### Short Term (v1.1)
-1. Complete `references/pict_syntax.md` with full PICT syntax
-2. Add more examples to `references/examples.md`
-3. Enhance `pict_helper.py` with full pypict integration
-4. Add more real-world examples
+1. ~~Complete `references/pict_syntax.md` with full PICT syntax~~ ✅ Done
+2. ~~Add more examples to `references/examples.md`~~ ✅ Done
+3. ~~Enhance `pict_helper.py` with full pypict integration~~ ✅ Done
+4. Add more real-world end-to-end examples (e.g. e-commerce, API, mobile)
 
 ### Medium Term (v1.2-1.3)
-1. E-commerce checkout example
-2. API testing example
-3. Mobile app configuration example
+1. E-commerce checkout end-to-end example
+2. API testing end-to-end example
+3. Mobile app configuration end-to-end example
 4. Integration with test management tools
 
 ### Long Term (v2.0+)

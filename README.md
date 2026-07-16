@@ -40,7 +40,7 @@ PICT (Pairwise Independent Combinatorial Testing) is a combinatorial testing too
 ### Prerequisites
 
 - Claude Code CLI or Claude Code Desktop
-- (Optional) Python 3.7+ with `pypict` for advanced usage
+- (Optional) Python 3.11+ with `pypict` or the standalone `pict` CLI for advanced usage
 
 ### Installation Methods
 
@@ -279,9 +279,9 @@ For each test case, Claude determines the expected outcome based on:
 ## 📚 Documentation
 
 - **[SKILL.md](SKILL.md)**: Complete skill documentation with workflow and best practices
-- **[PICT Syntax Reference](references/pict_syntax.md)**: Complete syntax guide (to be created)
-- **[Examples](references/examples.md)**: Real-world examples across domains (to be created)
-- **[Helper Scripts](scripts/pict_helper.py)**: Python utilities for PICT (to be created)
+- **[PICT Syntax Reference](references/pict_syntax.md)**: Complete PICT modeling-language reference (syntax, constraints, sub-models, negative testing, grammar)
+- **[Examples](references/examples.md)**: Real-world PICT examples across domains with constraint patterns
+- **[Helper Scripts](scripts/pict_helper.py)**: Python utilities to generate, format, parse, run, and validate PICT models
 
 ## 💡 Tips for Best Results
 
