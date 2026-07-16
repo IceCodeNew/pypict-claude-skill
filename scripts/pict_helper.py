@@ -29,9 +29,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from typing import Any, Dict, List, Sequence, Tuple
 
 DEFAULT_ORDER = 2
@@ -51,10 +54,14 @@ def _format_value(value: Any) -> str:
     ``{"value": "Primary", "weight": 10}``.
     """
     if isinstance(value, dict):
+        if "value" not in value:
+            raise PictHelperError(
+                f"value entry must contain a 'value' key, got {value!r}"
+            )
         name = str(value["value"])
         weight = value.get("weight")
         if weight is not None:
-            if not isinstance(weight, int) or weight < 1:
+            if not isinstance(weight, int) or isinstance(weight, bool) or weight < 1:
                 raise PictHelperError(
                     f"weight for {name!r} must be a positive integer, got {weight!r}"
                 )
@@ -83,6 +90,10 @@ def generate_model(config: Dict[str, Any]) -> str:
             ]
         }
     """
+    if not isinstance(config, dict):
+        raise PictHelperError(
+            f"config must be a JSON object, got {type(config).__name__}"
+        )
     parameters = config.get("parameters", {})
     if not parameters:
         raise PictHelperError("config must define a non-empty 'parameters' object")
@@ -98,15 +109,31 @@ def generate_model(config: Dict[str, Any]) -> str:
             raise PictHelperError(
                 f"values for parameter {name!r} must be a list, got {type(values).__name__}"
             )
+        if not values:
+            raise PictHelperError(f"parameter {name!r} must have at least one value")
         lines.append(f"{name}: {', '.join(_format_value(v) for v in values)}")
 
     if submodels:
         lines.append("")
         lines.append("# Sub-models")
         for sm in submodels:
+            if not isinstance(sm, dict) or "parameters" not in sm:
+                raise PictHelperError(
+                    f"each submodel must be an object with a 'parameters' list, got {sm!r}"
+                )
             params = sm["parameters"]
+            if not isinstance(params, list) or not all(
+                isinstance(p, str) for p in params
+            ) or not params:
+                raise PictHelperError(
+                    f"submodel 'parameters' must be a non-empty list of strings, got {params!r}"
+                )
             order = sm.get("order")
             if order is not None:
+                if not isinstance(order, int) or isinstance(order, bool) or order < 1:
+                    raise PictHelperError(
+                        f"submodel order must be a positive integer, got {order!r}"
+                    )
                 lines.append("{" + ", ".join(params) + f"}} @ {order}")
             else:
                 lines.append("{" + ", ".join(params) + "}")
@@ -115,7 +142,13 @@ def generate_model(config: Dict[str, Any]) -> str:
         lines.append("")
         lines.append("# Constraints")
         for constraint in constraints:
+            if not isinstance(constraint, str):
+                raise PictHelperError(
+                    f"each constraint must be a string, got {type(constraint).__name__}"
+                )
             constraint = constraint.strip()
+            if not constraint:
+                raise PictHelperError("constraints must not be empty strings")
             if not constraint.endswith(";"):
                 constraint += ";"
             lines.append(constraint)
@@ -190,12 +223,23 @@ def run_pict(model_text: str, order: int = DEFAULT_ORDER) -> Tuple[List[str], Li
             "`pict` command-line tool (https://github.com/microsoft/pict)."
         )
 
-    result = subprocess.run(
-        [pict_bin, "/dev/stdin", f"/o:{order}"],
-        input=model_text,
-        capture_output=True,
-        text=True,
-    )
+    # pict expects a model file path; use a temp file instead of /dev/stdin so
+    # the fallback works cross-platform (e.g. Windows pict.exe).
+    fd, model_path = tempfile.mkstemp(suffix=".txt", prefix="pict_model_")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(model_text)
+        result = subprocess.run(
+            [pict_bin, model_path, f"/o:{order}"],
+            capture_output=True,
+            text=True,
+        )
+    finally:
+        try:
+            os.remove(model_path)
+        except OSError:
+            pass
+
     if result.returncode != 0:
         raise PictHelperError(
             f"`pict` failed (exit {result.returncode}): {result.stderr.strip()}"
@@ -248,16 +292,17 @@ def validate_model(model_text: str) -> List[str]:
     constraint, and defining no parameters.
     """
     problems: List[str] = []
-    params = set(_extract_parameter_names(model_text))
+    params = _extract_parameter_names(model_text)
     if not params:
         problems.append("No parameter definitions found.")
         return problems
 
-    import re
-
+    # PICT matches parameter names case-insensitively by default (unless /c is
+    # used), so compare lowercased while preserving original names for display.
+    params_lower = {p.lower() for p in params}
     referenced = set(re.findall(r"\[([^\]]+)\]", model_text))
     for ref in sorted(referenced):
-        if ref not in params:
+        if ref.lower() not in params_lower:
             problems.append(
                 f"Constraint references unknown parameter [{ref}] "
                 f"(defined: {', '.join(sorted(params))})."

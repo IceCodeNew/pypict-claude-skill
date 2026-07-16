@@ -87,7 +87,7 @@ parameters = {
 }
 
 constraints = [
-    'IF [OS] = "MacOS" THEN [Browser] IN {Safari, Chrome}',
+    'IF [OS] = "MacOS" THEN [Browser] IN {"Safari", "Chrome"}',
     'IF [Memory] = "4GB" THEN [OS] <> "MacOS"'
 ]
 
@@ -261,7 +261,7 @@ parameters = {
 
 constraints = [
     'IF [HTTPMethod] = "GET" THEN [PayloadSize] = "Empty"',
-    'IF [Authentication] = "Missing" THEN [HTTPMethod] IN {GET, POST}'
+    'IF [Authentication] = "Missing" THEN [HTTPMethod] IN {"GET", "POST"}'
 ]
 ```
 
@@ -365,7 +365,7 @@ ShippingMethod: Standard, Express, Overnight
 UserType: Guest, Registered, Premium
 
 IF [UserType] = "Guest" THEN [PaymentMethod] <> "BankTransfer";
-IF [UserType] = "Premium" AND [ShippingMethod] = "Express" THEN [PaymentMethod] IN {CreditCard, PayPal};
+IF [UserType] = "Premium" AND [ShippingMethod] = "Express" THEN [PaymentMethod] IN {"CreditCard", "PayPal"};
 ```
 
 **Output:** 12-15 test cases covering all valid payment/shipping/user combinations with expected costs and outcomes.

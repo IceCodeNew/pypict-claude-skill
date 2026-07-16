@@ -18,6 +18,11 @@ A Python utility (3.7+) for:
 pip install pypict
 ```
 
+> **Platform note:** `pypict` publishes prebuilt wheels only for Linux x86_64
+> (Python 3.7–3.10). On macOS, Windows, or other Python versions it must be
+> built from source against the PICT shared library. If a source build is
+> inconvenient, install the standalone `pict` CLI instead (see below).
+
 If `pypict` is not installed, `run` falls back to the `pict` command-line tool
 ([microsoft/pict](https://github.com/microsoft/pict)) if it is on your `PATH`.
 

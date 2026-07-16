@@ -16,11 +16,13 @@ pypict-claude-skill/
 ├── examples/                         # Real-world examples
 │   ├── README.md                     # Examples overview
 │   ├── atm-specification.md          # ATM system specification
-│   └── atm-test-plan.md              # Complete ATM test plan (31 test cases)
+│   ├── atm-test-plan.md              # Complete ATM test plan (31 test cases)
+│   ├── gearbox-specification.md      # Gearbox control system specification
+│   └── gearbox-test-plan.md          # Gearbox test plan (40 test cases)
 │
 ├── references/                       # Reference documentation
-│   ├── pict_syntax.md                # PICT syntax reference (placeholder)
-│   └── examples.md                   # PICT examples reference (placeholder)
+│   ├── pict_syntax.md                # PICT syntax reference and grammar
+│   └── examples.md                   # PICT examples by domain
 │
 ├── scripts/                          # Helper scripts
 │   ├── README.md                     # Scripts documentation
@@ -126,13 +128,13 @@ pypict-claude-skill/
 
 ## File Statistics
 
-- **Total Files:** 18
-- **Markdown Documentation:** 14 files
+- **Total Files:** 20
+- **Markdown Documentation:** 16 files
 - **Python Scripts:** 1 file
 - **Configuration Files:** 3 files
-- **Complete Files:** 15 (83%)
-- **Placeholder Files:** 2 (11%)
-- **Basic Implementation:** 1 (6%)
+- **Complete Files:** 20 (100%)
+- **Placeholder Files:** 0
+- **Basic Implementation:** 0
 
 ## Documentation Coverage
 

@@ -495,7 +495,7 @@ Negative: ~Bad, Good1, Good2    # ~ marks invalid (one per test case)
 # Conditional
 IF [OS] = "MacOS" THEN [Browser] <> "IE";
 IF [Env] = "Prod" AND [LogLevel] = "Debug" THEN [Approved] = "False";
-IF [Role] = "Guest" THEN [Permission] IN {Read, None};
+IF [Role] = "Guest" THEN [Permission] IN {"Read", "None"};
 
 # Parameter-to-parameter comparison
 IF [LANG_1] = [LANG_2] THEN [OS_1] <> [OS_2];

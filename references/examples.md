@@ -44,13 +44,13 @@ IF [FeatureA] = "Enabled" THEN [FeatureB] = "Enabled";
 IF [PaymentMethod] = "Cash" THEN [InstallmentPlan] = "None";
 
 # Platform limitation
-IF [OS] = "iOS" THEN [Browser] IN {Safari, Chrome};
+IF [OS] = "iOS" THEN [Browser] IN {"Safari", "Chrome"};
 
 # Environment restriction
 IF [Environment] = "Production" THEN [LogLevel] <> "Debug";
 
 # Value-set membership
-IF [Role] = "Guest" THEN [Permission] IN {Read, None};
+IF [Role] = "Guest" THEN [Permission] IN {"Read", "None"};
 
 # Parameter-to-parameter comparison
 IF [Lang_1] = [Lang_2] THEN [OS_1] <> [OS_2];
@@ -149,7 +149,7 @@ PayloadSize: Empty, Small, Large
 # GET must not carry a payload
 IF [HTTPMethod] = "GET" THEN [PayloadSize] = "Empty";
 # Without auth, only safe/typical methods are reachable
-IF [Authentication] = "Missing" THEN [HTTPMethod] IN {GET, POST};
+IF [Authentication] = "Missing" THEN [HTTPMethod] IN {"GET", "POST"};
 # FormData only makes sense for mutating methods
 IF [HTTPMethod] = "GET" THEN [ContentType] <> "FormData";
 ```
@@ -203,7 +203,7 @@ UserType: Guest, Registered, Premium
 
 IF [UserType] = "Guest" THEN [PaymentMethod] <> "BankTransfer";
 IF [UserType] = "Premium" AND [ShippingMethod] = "Express"
-  THEN [PaymentMethod] IN {CreditCard, PayPal};
+  THEN [PaymentMethod] IN {"CreditCard", "PayPal"};
 ```
 
 | PaymentMethod | ShippingMethod | UserType | Expected Output |
@@ -229,7 +229,7 @@ Network: WiFi, Cellular, Offline
 Permissions: Granted, Denied
 
 # OS must match device family implicitly via app build; keep within mobile set
-IF [OSVersion] IN {"iOS16", "iOS17"} THEN [Permissions] IN {Granted, Denied};
+IF [OSVersion] IN {"iOS16", "iOS17"} THEN [Permissions] IN {"Granted", "Denied"};
 # Offline means no network-dependent permission prompts are exercised
 IF [Network] = "Offline" THEN [Permissions] <> "Granted";
 # Tablets rarely used in portrait in this scenario
@@ -256,7 +256,7 @@ IsolationLevel: ReadCommitted, Serializable
 TransactionOutcome: Commit, Rollback
 DatasetSize: Empty, Small, Large
 
-# SQLite is single-process;Serializable behaves differently — restrict scope
+# SQLite relies on database-level locking rather than MVCC; only exercise the Serializable path here
 IF [Database] = "SQLite" THEN [IsolationLevel] = "Serializable";
 # An empty dataset always commits in this scenario
 IF [DatasetSize] = "Empty" THEN [TransactionOutcome] = "Commit";
