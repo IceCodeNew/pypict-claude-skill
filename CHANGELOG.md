@@ -7,10 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Complete PICT syntax reference** (`references/pict_syntax.md`) — full modeling-language reference covering command-line options, model structure, parameters, constraints (conditional, unconditional, `IN`, `LIKE`, parameter-to-parameter), types, case sensitivity, sub-models, aliasing, weighting, seeding, negative testing, the constraint grammar, and a cheat sheet; based on the official Microsoft PICT documentation.
+- **Complete cross-domain examples reference** (`references/examples.md`) — constraint, boundary-value, and negative-testing pattern libraries, plus worked PICT models and expected outputs for software functions, web auth, APIs, configuration/compatibility, e-commerce checkout, mobile, and database testing.
+- `pict_helper.py run` command to execute PICT and emit test cases as TSV, Markdown, or JSON (via `pypict`, with fallback to the `pict` CLI).
+- `pict_helper.py validate` command to sanity-check a model (e.g. undefined parameter references in constraints).
+- Weight, sub-model, and negative-value support in `pict_helper.py generate`.
+
+### Changed
+- Reworked `pict_helper.py` with an `argparse` CLI, specific error handling, and a normalized internal representation.
+- `scripts/README.md` now documents the `run` and `validate` commands and the extended JSON config format.
+- `README.md` documentation links no longer marked "(to be created)".
+- `STRUCTURE.md` updated to reflect completed reference/script status.
+
 ### Planned
-- Additional real-world examples (e-commerce, API testing, mobile apps)
-- Enhanced PICT syntax reference documentation
-- Improved helper scripts for PICT model generation
+- Additional end-to-end real-world examples (e-commerce, API testing, mobile apps)
 - Integration with test management tools
 - Support for higher-order combinatorial testing (3-way, 4-way)
 

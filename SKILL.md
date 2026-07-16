@@ -109,11 +109,18 @@ print(model_text)
 ```
 
 **Using the helper script (optional):**
-The `scripts/pict_helper.py` script provides utilities for model generation and output formatting:
+The `scripts/pict_helper.py` script provides utilities for model generation, execution, formatting, and validation:
 
 ```bash
-# Generate model from JSON config
+# Generate model from JSON config (supports weights, sub-models, negatives)
 python scripts/pict_helper.py generate config.json
+
+# Run PICT to generate test cases (via pypict or the pict CLI)
+python scripts/pict_helper.py run model.txt --format markdown
+python scripts/pict_helper.py run model.txt -o 3 --format json
+
+# Validate a model (e.g. catch undefined parameter references)
+python scripts/pict_helper.py validate model.txt
 
 # Format PICT tool output as markdown table
 python scripts/pict_helper.py format output.txt
@@ -124,10 +131,11 @@ python scripts/pict_helper.py parse output.txt
 
 **To generate actual test cases**, the user can:
 1. Save the PICT model to a file (e.g., `model.txt`)
-2. Use online PICT tools like:
+2. Run it locally with the helper script: `python scripts/pict_helper.py run model.txt`
+3. Use online PICT tools like:
    - https://pairwise.yuuniworks.com/
    - https://pairwise.teremokgames.com/
-3. Or install PICT locally (see references/pict_syntax.md)
+4. Or install PICT locally (see references/pict_syntax.md)
 
 ### 4. Determine Expected Outputs
 
@@ -295,9 +303,10 @@ constraints = [
 
 ### Script Errors
 
-- Ensure pypict is installed: `pip install pypict --break-system-packages`
+- Ensure pypict is installed: `pip install pypict` (or install the `pict` CLI from https://github.com/microsoft/pict)
 - Check Python version (3.7+)
 - Verify model syntax is valid
+- Use `python scripts/pict_helper.py validate model.txt` to catch common model mistakes
 
 ## References
 

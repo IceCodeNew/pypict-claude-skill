@@ -6,15 +6,20 @@ This directory contains helper scripts for working with PICT models and test cas
 
 ### pict_helper.py
 
-A Python utility for:
-- Generating PICT models from JSON configuration
-- Formatting PICT output as markdown tables
-- Parsing PICT output into JSON
+A Python utility (3.7+) for:
+- **generate** — build a PICT model from JSON configuration (supports weights, negatives, parameter reuse, and sub-models)
+- **format** — render PICT output (TSV) as a Markdown table
+- **parse** — parse PICT output (TSV) into JSON
+- **run** — execute PICT to generate test cases (via `pypict` or the `pict` CLI)
+- **validate** — sanity-check a model (e.g. undefined parameter references)
 
-**Installation:**
+**Installation (optional, only needed for `run`):**
 ```bash
-pip install pypict --break-system-packages
+pip install pypict
 ```
+
+If `pypict` is not installed, `run` falls back to the `pict` command-line tool
+([microsoft/pict](https://github.com/microsoft/pict)) if it is on your `PATH`.
 
 **Usage:**
 
@@ -33,14 +38,33 @@ pip install pypict --break-system-packages
    python pict_helper.py parse output.txt
    ```
 
-**Example config.json:**
+4. **Run PICT and emit test cases** (output: `tsv` (default), `markdown`, or `json`):
+   ```bash
+   python pict_helper.py run model.txt
+   python pict_helper.py run model.txt -o 3 --format markdown
+   ```
+
+5. **Validate a model file:**
+   ```bash
+   python pict_helper.py validate model.txt
+   ```
+
+**Example config.json** (values may be plain strings, or objects with a `weight`):
 ```json
 {
     "parameters": {
         "Browser": ["Chrome", "Firefox", "Safari"],
         "OS": ["Windows", "MacOS", "Linux"],
-        "Memory": ["4GB", "8GB", "16GB"]
+        "Memory": ["4GB", "8GB", "16GB"],
+        "Type": [
+            {"value": "Primary", "weight": 10},
+            "Logical",
+            "Single"
+        ]
     },
+    "submodels": [
+        {"parameters": ["OS", "Browser"], "order": 2}
+    ],
     "constraints": [
         "IF [OS] = \"MacOS\" THEN [Browser] <> \"IE\"",
         "IF [Memory] = \"4GB\" THEN [OS] <> \"MacOS\""
@@ -72,6 +96,7 @@ See [CONTRIBUTING.md](../CONTRIBUTING.md) for guidelines.
 
 Current scripts use:
 - Python 3.7+
-- pypict (optional, for direct PICT integration)
+- pypict (optional, for `run` to execute PICT in-process)
+- `pict` CLI (optional fallback for `run`)
 
 All dependencies should be clearly documented in each script.

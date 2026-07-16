@@ -74,15 +74,15 @@ pypict-claude-skill/
 
 | File | Purpose | Status |
 |------|---------|--------|
-| **pict_syntax.md** | PICT syntax reference and grammar | 🚧 Placeholder |
-| **examples.md** | Collection of PICT examples by domain | 🚧 Placeholder |
+| **pict_syntax.md** | PICT syntax reference and grammar | ✅ Complete |
+| **examples.md** | Collection of PICT examples by domain | ✅ Complete |
 
 ### scripts/ Directory
 
 | File | Purpose | Status |
 |------|---------|--------|
 | **README.md** | Scripts documentation | ✅ Complete |
-| **pict_helper.py** | Python utilities for PICT (generate, format, parse) | 🚧 Basic implementation |
+| **pict_helper.py** | Python utilities for PICT (generate, format, parse, run, validate) | ✅ Complete |
 
 ## Key Features by File
 
@@ -140,23 +140,23 @@ pypict-claude-skill/
 |----------|----------|
 | Installation | ✅ Complete |
 | Quick Start | ✅ Complete |
-| Examples | ✅ 1 complete (ATM), more planned |
-| API/Reference | 🚧 Placeholders (to be completed) |
+| Examples | ✅ Complete (ATM, gearbox, plus cross-domain reference) |
+| API/Reference | ✅ Complete (PICT syntax + examples) |
 | Contributing | ✅ Complete |
 | Publishing | ✅ Complete |
 
 ## Next Steps for Repository
 
 ### Short Term (v1.1)
-1. Complete `references/pict_syntax.md` with full PICT syntax
-2. Add more examples to `references/examples.md`
-3. Enhance `pict_helper.py` with full pypict integration
-4. Add more real-world examples
+1. ~~Complete `references/pict_syntax.md` with full PICT syntax~~ ✅ Done
+2. ~~Add more examples to `references/examples.md`~~ ✅ Done
+3. ~~Enhance `pict_helper.py` with full pypict integration~~ ✅ Done
+4. Add more real-world end-to-end examples (e.g. e-commerce, API, mobile)
 
 ### Medium Term (v1.2-1.3)
-1. E-commerce checkout example
-2. API testing example
-3. Mobile app configuration example
+1. E-commerce checkout end-to-end example
+2. API testing end-to-end example
+3. Mobile app configuration end-to-end example
 4. Integration with test management tools
 
 ### Long Term (v2.0+)
