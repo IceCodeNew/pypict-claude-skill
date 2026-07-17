@@ -384,6 +384,22 @@ class RunAndValidationTests(unittest.TestCase):
         ):
             self.assertTrue(any(f"[{name}]" in problem for problem in problems))
 
+    def test_validate_scans_references_across_multiline_constraints(self):
+        model = (
+            "Browser: Chrome, Firefox\n"
+            'IF [MissingOnFirstLine] = "value" OR\n'
+            '   [Browser] = "Firefox"\n'
+            'THEN [Browser] = "Chrome";\n'
+        )
+
+        self.assertEqual(
+            pict_helper.validate_model(model),
+            [
+                "Constraint references unknown parameter [MissingOnFirstLine] "
+                "(defined: Browser)."
+            ],
+        )
+
     def test_main_renders_json(self):
         with (
             mock.patch.object(

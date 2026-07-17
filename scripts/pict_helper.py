@@ -378,11 +378,17 @@ def validate_model(model_text: str) -> List[str]:
     # PICT matches parameter names case-insensitively by default (unless /c is
     # used), so compare case-folded names while preserving originals for display.
     params_lower = {p.casefold() for p in params}
-    constraint_text = "\n".join(
-        line
-        for raw in model_text.splitlines()
-        if (line := raw.split("#", 1)[0].strip()) and line.endswith(";")
-    )
+    constraint_lines: List[str] = []
+    for raw in model_text.splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if not line or line.startswith("{"):
+            continue
+        if ":" in line:
+            possible_parameter = line.split(":", 1)[0].strip().casefold()
+            if possible_parameter in params_lower:
+                continue
+        constraint_lines.append(line)
+    constraint_text = "\n".join(constraint_lines)
     referenced = set(re.findall(r"\[([^\]]+)\]", constraint_text))
     for ref in sorted(referenced):
         if ref.casefold() not in params_lower:
