@@ -38,6 +38,15 @@ class GenerateModelTests(unittest.TestCase):
         ):
             pict_helper.generate_model({"parameters": ["Browser"]})
 
+    def test_rejects_parameter_names_that_collide_case_insensitively(self):
+        with self.assertRaisesRegex(
+            pict_helper.PictHelperError,
+            "unique case-insensitively: 'OS' / 'os'",
+        ):
+            pict_helper.generate_model(
+                {"parameters": {"OS": ["Linux"], "os": ["Windows"]}}
+            )
+
     def test_rejects_non_list_sections(self):
         for key in ("constraints", "submodels"):
             with (
@@ -202,6 +211,48 @@ class RunAndValidationTests(unittest.TestCase):
         self.assertEqual(rows, [["1"], ["2"]])
         command_module.from_model.assert_called_once_with("Number: 1, 2", order=1)
 
+    def test_pypict_backend_normalizes_rows_and_wraps_errors(self):
+        package = types.ModuleType("pypict")
+        command_module = types.ModuleType("pypict.cmd")
+        package.cmd = command_module
+
+        command_module.from_model = mock.Mock(
+            return_value=(["Browser", "OS"], [["Chrome"]])
+        )
+        with mock.patch.dict(
+            sys.modules, {"pypict": package, "pypict.cmd": command_module}
+        ):
+            self.assertEqual(
+                pict_helper.run_pict("Browser: Chrome"),
+                (["Browser", "OS"], [["Chrome", ""]]),
+            )
+
+        command_module.from_model = mock.Mock(
+            return_value=(["Browser"], [["Chrome", "Linux"]])
+        )
+        with (
+            mock.patch.dict(
+                sys.modules, {"pypict": package, "pypict.cmd": command_module}
+            ),
+            self.assertRaisesRegex(
+                pict_helper.PictHelperError, "PICT row 1 has 2 fields; expected 1"
+            ),
+        ):
+            pict_helper.run_pict("Browser: Chrome")
+
+        backend_error = RuntimeError("invalid model")
+        command_module.from_model = mock.Mock(side_effect=backend_error)
+        with (
+            mock.patch.dict(
+                sys.modules, {"pypict": package, "pypict.cmd": command_module}
+            ),
+            self.assertRaisesRegex(
+                pict_helper.PictHelperError, "pypict failed: invalid model"
+            ) as raised,
+        ):
+            pict_helper.run_pict("Browser: Chrome")
+        self.assertIs(raised.exception.__cause__, backend_error)
+
     def test_uses_pict_cli_fallback_and_removes_temporary_model(self):
         result = types.SimpleNamespace(
             returncode=0, stdout="Browser\tOS\nChrome\tLinux\n", stderr=""
@@ -227,6 +278,47 @@ class RunAndValidationTests(unittest.TestCase):
             self.assertRaisesRegex(pict_helper.PictHelperError, "install pypict"),
         ):
             pict_helper.run_pict("Browser: Chrome")
+
+    def test_pict_cli_normalizes_rows_and_wraps_execution_errors(self):
+        short_result = types.SimpleNamespace(
+            returncode=0, stdout="Browser\tOS\nChrome\n", stderr=""
+        )
+        with (
+            mock.patch.object(pict_helper.shutil, "which", return_value="/bin/pict"),
+            mock.patch.object(pict_helper.subprocess, "run", return_value=short_result),
+        ):
+            self.assertEqual(
+                pict_helper.run_pict("Browser: Chrome"),
+                (["Browser", "OS"], [["Chrome", ""]]),
+            )
+
+        execution_error = OSError("permission denied")
+        with (
+            mock.patch.object(pict_helper.shutil, "which", return_value="/bin/pict"),
+            mock.patch.object(
+                pict_helper.subprocess, "run", side_effect=execution_error
+            ),
+            self.assertRaisesRegex(
+                pict_helper.PictHelperError,
+                "Could not execute `pict`: permission denied",
+            ) as raised,
+        ):
+            pict_helper.run_pict("Browser: Chrome")
+        self.assertIs(raised.exception.__cause__, execution_error)
+
+        temporary_file_error = OSError("disk full")
+        with (
+            mock.patch.object(pict_helper.shutil, "which", return_value="/bin/pict"),
+            mock.patch.object(
+                pict_helper.tempfile, "mkstemp", side_effect=temporary_file_error
+            ),
+            self.assertRaisesRegex(
+                pict_helper.PictHelperError,
+                "Could not create temporary PICT model: disk full",
+            ) as raised,
+        ):
+            pict_helper.run_pict("Browser: Chrome")
+        self.assertIs(raised.exception.__cause__, temporary_file_error)
 
         result = types.SimpleNamespace(returncode=2, stdout="", stderr="bad model")
         with (
@@ -273,13 +365,34 @@ class RunAndValidationTests(unittest.TestCase):
 
         self.assertEqual(pict_helper.validate_model(model), [])
 
+    def test_validate_scans_all_documented_constraint_prefixes(self):
+        model = (
+            "Browser: Chrome\n"
+            'NOT [MissingNot] = "value";\n'
+            '([MissingParenthesized] = "value");\n'
+            "ISNEGATIVE([MissingNegative]);\n"
+            "ISPOSITIVE([MissingPositive]);\n"
+        )
+
+        problems = pict_helper.validate_model(model)
+
+        for name in (
+            "MissingNot",
+            "MissingParenthesized",
+            "MissingNegative",
+            "MissingPositive",
+        ):
+            self.assertTrue(any(f"[{name}]" in problem for problem in problems))
+
     def test_main_renders_json(self):
         with (
             mock.patch.object(
                 pict_helper, "_read_text", return_value="Browser: Chrome"
             ),
             mock.patch.object(
-                pict_helper, "run_pict", return_value=(["Browser"], [["Chrome"]])
+                pict_helper,
+                "run_pict",
+                return_value=(["Browser", "OS"], [["Chrome"]]),
             ),
             mock.patch("builtins.print") as print_mock,
         ):
@@ -287,7 +400,8 @@ class RunAndValidationTests(unittest.TestCase):
 
         self.assertEqual(exit_code, 0)
         self.assertEqual(
-            json.loads(print_mock.call_args.args[0]), [{"Browser": "Chrome"}]
+            json.loads(print_mock.call_args.args[0]),
+            [{"Browser": "Chrome", "OS": ""}],
         )
 
     def test_main_renders_markdown_and_tsv(self):
@@ -296,7 +410,7 @@ class RunAndValidationTests(unittest.TestCase):
                 "markdown",
                 "| Browser | OS |\n| --- | --- |\n| Chrome |  |",
             ),
-            ("tsv", "Browser\tOS\nChrome"),
+            ("tsv", "Browser\tOS\nChrome\t"),
         ):
             with (
                 self.subTest(output_format=output_format),
