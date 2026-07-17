@@ -35,7 +35,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from typing import Any, Dict, List, Sequence, Tuple
+from typing import Any, Dict, Iterable, List, Sequence, Tuple
 
 DEFAULT_ORDER = 2
 
@@ -106,8 +106,21 @@ def generate_model(config: Dict[str, Any]) -> str:
     if not isinstance(submodels, list):
         raise PictHelperError("config 'submodels' must be a list")
 
+    parameter_names: Dict[str, str] = {}
+    duplicate_names: List[str] = []
+    for name in parameters:
+        normalized_name = str(name).casefold()
+        if normalized_name in parameter_names:
+            duplicate_names.append(f"{parameter_names[normalized_name]!r} / {name!r}")
+        else:
+            parameter_names[normalized_name] = str(name)
+    if duplicate_names:
+        raise PictHelperError(
+            "parameter names must be unique case-insensitively: "
+            + ", ".join(duplicate_names)
+        )
+
     lines: List[str] = ["# Generated PICT Model", ""]
-    parameter_names = {str(name).casefold() for name in parameters}
 
     lines.append("# Parameters")
     for name, values in parameters.items():
@@ -182,6 +195,28 @@ def generate_model(config: Dict[str, Any]) -> str:
 # ── TSV helpers ──────────────────────────────────────────────────────────────
 
 
+def _normalize_rows(
+    header: Iterable[Any],
+    rows: Iterable[Iterable[Any]],
+    *,
+    row_label: str = "row",
+    first_row_number: int = 1,
+) -> Tuple[List[str], List[List[str]]]:
+    """Convert cells to strings and require rows to match the header width."""
+    normalized_header = [str(cell) for cell in header]
+    normalized_rows: List[List[str]] = []
+    for row_number, row in enumerate(rows, first_row_number):
+        normalized_row = [str(cell) for cell in row]
+        if len(normalized_row) > len(normalized_header):
+            raise PictHelperError(
+                f"{row_label} {row_number} has {len(normalized_row)} fields; "
+                f"expected {len(normalized_header)}"
+            )
+        normalized_row.extend([""] * (len(normalized_header) - len(normalized_row)))
+        normalized_rows.append(normalized_row)
+    return normalized_header, normalized_rows
+
+
 def _read_tsv(path: str) -> Tuple[List[str], List[List[str]]]:
     """Read a PICT output (TSV) file into (header, rows)."""
     try:
@@ -193,15 +228,7 @@ def _read_tsv(path: str) -> Tuple[List[str], List[List[str]]]:
     data = [line.rstrip("\n").split("\t") for line in lines if line.strip()]
     if not data:
         return [], []
-    header = data[0]
-    rows: List[List[str]] = []
-    for row_number, row in enumerate(data[1:], 2):
-        if len(row) > len(header):
-            raise PictHelperError(
-                f"TSV row {row_number} has {len(row)} fields; expected {len(header)}"
-            )
-        rows.append(row + [""] * (len(header) - len(row)))
-    return header, rows
+    return _normalize_rows(data[0], data[1:], row_label="TSV row", first_row_number=2)
 
 
 def format_output(output_file: str) -> str:
@@ -214,9 +241,7 @@ def format_output(output_file: str) -> str:
     table.append("| " + " | ".join(header) + " |")
     table.append("| " + " | ".join("---" for _ in header) + " |")
     for row in rows:
-        # Pad/truncate to the header width so the table always renders.
-        padded = list(row) + [""] * (len(header) - len(row))
-        table.append("| " + " | ".join(padded[: len(header)]) + " |")
+        table.append("| " + " | ".join(row) + " |")
     return "\n".join(table)
 
 
@@ -229,7 +254,7 @@ def parse_output(output_file: str) -> List[Dict[str, str]]:
     test_cases: List[Dict[str, str]] = []
     for idx, row in enumerate(rows, 1):
         test_case: Dict[str, str] = {"test_id": str(idx)}
-        for key, value in zip(header, row):
+        for key, value in zip(header, row, strict=True):
             test_case[key] = value
         test_cases.append(test_case)
     return test_cases
@@ -254,8 +279,11 @@ def run_pict(
     except ImportError:
         pass
     else:
-        header, rows = pypict.cmd.from_model(model_text, order=order)
-        return header, [[str(c) for c in row] for row in rows]
+        try:
+            header, rows = pypict.cmd.from_model(model_text, order=order)
+        except Exception as e:
+            raise PictHelperError(f"pypict failed: {e}") from e
+        return _normalize_rows(header, rows, row_label="PICT row")
 
     pict_bin = shutil.which("pict")
     if pict_bin is None:
@@ -266,15 +294,21 @@ def run_pict(
 
     # pict expects a model file path; use a temp file instead of /dev/stdin so
     # the fallback works cross-platform (e.g. Windows pict.exe).
-    fd, model_path = tempfile.mkstemp(suffix=".txt", prefix="pict_model_")
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(model_text)
-        result = subprocess.run(
-            [pict_bin, model_path, f"/o:{order}"],
-            capture_output=True,
-            text=True,
-        )
+        fd, model_path = tempfile.mkstemp(suffix=".txt", prefix="pict_model_")
+    except OSError as e:
+        raise PictHelperError(f"Could not create temporary PICT model: {e}") from e
+    try:
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(model_text)
+            result = subprocess.run(
+                [pict_bin, model_path, f"/o:{order}"],
+                capture_output=True,
+                text=True,
+            )
+        except (OSError, subprocess.SubprocessError) as e:
+            raise PictHelperError(f"Could not execute `pict`: {e}") from e
     finally:
         try:
             os.remove(model_path)
@@ -289,7 +323,11 @@ def run_pict(
     lines = [ln for ln in result.stdout.splitlines() if ln.strip()]
     if not lines:
         return [], []
-    return lines[0].split("\t"), [ln.split("\t") for ln in lines[1:]]
+    return _normalize_rows(
+        lines[0].split("\t"),
+        [ln.split("\t") for ln in lines[1:]],
+        row_label="PICT row",
+    )
 
 
 def render_tsv(header: Sequence[str], rows: Sequence[Sequence[str]]) -> str:
@@ -307,18 +345,14 @@ def _extract_parameter_names(model_text: str) -> List[str]:
 
     A parameter line looks like ``Name: value1, value2`` and may reuse another
     parameter (``Name: <Other>, Extra``). Sub-model (``{ ... }``) and
-    constraint (containing ``[``) lines are ignored here.
+    constraint (ending in ``;``) lines are ignored here.
     """
     names: List[str] = []
     for raw in model_text.splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#"):
+        line = raw.split("#", 1)[0].strip()
+        if not line:
             continue
-        if (
-            line.startswith("{")
-            or line.startswith("[")
-            or line.casefold().startswith("if ")
-        ):
+        if line.startswith("{") or line.endswith(";"):
             continue
         if ":" not in line:
             continue
@@ -342,17 +376,22 @@ def validate_model(model_text: str) -> List[str]:
         return problems
 
     # PICT matches parameter names case-insensitively by default (unless /c is
-    # used), so compare lowercased while preserving original names for display.
-    params_lower = {p.lower() for p in params}
-    constraint_text = "\n".join(
-        line
-        for raw in model_text.splitlines()
-        if (line := raw.split("#", 1)[0].strip())
-        and (line.casefold().startswith("if ") or line.startswith("["))
-    )
+    # used), so compare case-folded names while preserving originals for display.
+    params_lower = {p.casefold() for p in params}
+    constraint_lines: List[str] = []
+    for raw in model_text.splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if not line or line.startswith("{"):
+            continue
+        if ":" in line:
+            possible_parameter = line.split(":", 1)[0].strip().casefold()
+            if possible_parameter in params_lower:
+                continue
+        constraint_lines.append(line)
+    constraint_text = "\n".join(constraint_lines)
     referenced = set(re.findall(r"\[([^\]]+)\]", constraint_text))
     for ref in sorted(referenced):
-        if ref.lower() not in params_lower:
+        if ref.casefold() not in params_lower:
             problems.append(
                 f"Constraint references unknown parameter [{ref}] "
                 f"(defined: {', '.join(sorted(params))})."
@@ -434,16 +473,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(json.dumps(parse_output(args.output_file), indent=2))
         elif args.command == "run":
             header, rows = run_pict(_read_text(args.model_file), order=args.order)
+            header, rows = _normalize_rows(header, rows, row_label="PICT row")
             if args.format == "json":
-                cases = [dict(zip(header, row)) for row in rows] if header else []
+                cases = [dict(zip(header, row, strict=True)) for row in rows]
                 print(json.dumps(cases, indent=2))
             elif args.format == "markdown":
                 lines = ["| " + " | ".join(header) + " |"] if header else []
                 if header:
                     lines.append("| " + " | ".join("---" for _ in header) + " |")
                     for row in rows:
-                        padded = list(row) + [""] * (len(header) - len(row))
-                        lines.append("| " + " | ".join(padded[: len(header)]) + " |")
+                        lines.append("| " + " | ".join(row) + " |")
                 print("\n".join(lines))
             else:
                 print(render_tsv(header, rows))
